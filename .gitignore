@@ -1,0 +1,12 @@
+
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+data/*.db-wal
+data/*.db-shm
+results/**/*.db-wal
+results/**/*.db-shm
+*.log

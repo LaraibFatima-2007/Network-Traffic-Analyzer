@@ -1,0 +1,8 @@
+scapy>=2.5.0
+Flask>=3.0.0
+PyYAML>=6.0.1
+psutil>=5.9.0
+pytest>=8.0.0
+pandas>=2.2.0
+matplotlib>=3.8.0
+numpy>=1.26.0
