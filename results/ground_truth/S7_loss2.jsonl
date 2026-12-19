@@ -1,0 +1,1 @@
+{"scenario": "S4A", "run_id": 3, "event_id": "S4A-R03-0001", "event_type": "port_scan_fast", "expected_rule": "R2", "src_ip": "192.168.56.110", "dst_ip": "192.168.56.120", "start_ts": 1700000010.0, "end_ts": 1700000011.4720001, "params": {"ports": 50}}

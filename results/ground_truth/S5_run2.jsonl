@@ -1,0 +1,1 @@
+{"scenario": "S5", "run_id": 2, "event_id": "S5-R02-0001", "event_type": "volume_spike", "expected_rule": "R3", "src_ip": "192.168.56.110", "dst_ip": "192.168.56.120", "start_ts": 1700000010.0, "end_ts": 1700000016.0, "params": {"rate_mbps": 8.0}}

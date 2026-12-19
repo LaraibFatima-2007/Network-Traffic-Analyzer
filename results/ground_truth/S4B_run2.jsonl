@@ -1,0 +1,1 @@
+{"scenario": "S4B", "run_id": 2, "event_id": "S4B-R02-0001", "event_type": "port_scan_slow", "expected_rule": "R2", "src_ip": "192.168.56.110", "dst_ip": "192.168.56.120", "start_ts": 1700000005.0, "end_ts": 1700000043.002, "params": {"ports": 20, "span": 40.0}}

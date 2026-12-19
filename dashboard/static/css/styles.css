@@ -1,0 +1,24 @@
+body {
+  font-size: 0.92rem;
+}
+
+.kpi-card {
+  border-left: 3px solid #0dcaf0;
+}
+
+.chart-container {
+  position: relative;
+  height: 260px;
+}
+
+.table-scroll {
+  max-height: 390px;
+  overflow-y: auto;
+}
+
+.hex-cell {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

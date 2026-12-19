@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Traffic Analyzer with Explainable Alerts — EE-347 Group 5</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg border-bottom border-secondary-subtle bg-body-tertiary px-3 py-2">
+    <div class="container-fluid">
+      <div>
+        <span class="navbar-brand fw-semibold mb-0 h1">Network Traffic Analyzer</span>
+        <span class="badge text-bg-primary ms-2">EE-347 Group 5</span>
+        <small class="text-secondary d-none d-md-inline ms-2">Laiba Javed &amp; Laraib Fatima</small>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span id="analyzer-status-badge" class="badge text-bg-secondary">IDLE</span>
+        <span id="last-updated" class="small text-secondary">Polling every {{ poll_interval_ms // 1000 }}s</span>
+        <button class="btn btn-sm btn-outline-info" type="button" data-bs-toggle="collapse" data-bs-target="#tuningPanel">
+          Threshold Tuning (E3)
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-fluid py-3">
+    <!-- E3 Threshold Tuning Panel -->
+    <div class="collapse mb-3" id="tuningPanel">
+      <div class="card border-info-subtle">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span class="fw-semibold">Live Rule Threshold Tuning (config.yaml)</span>
+          <span id="config-feedback" class="small text-info"></span>
+        </div>
+        <div class="card-body">
+          <form id="config-form" class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+              <label class="form-label small mb-1" for="cfg-r1-n">R1 Burst (N flows)</label>
+              <input type="number" min="1" class="form-control form-control-sm" id="cfg-r1-n" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-r1-w">R1 Win (s)</label>
+              <input type="number" min="1" step="0.5" class="form-control form-control-sm" id="cfg-r1-w" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-r2-m">R2 SYNs</label>
+              <input type="number" min="1" class="form-control form-control-sm" id="cfg-r2-m" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-r2-p">R2 Ports</label>
+              <input type="number" min="1" class="form-control form-control-sm" id="cfg-r2-p" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-r2-w">R2 Win (s)</label>
+              <input type="number" min="0.5" step="0.5" class="form-control form-control-sm" id="cfg-r2-w" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-r2-r">R2 Ratio</label>
+              <input type="number" min="0.1" max="1" step="0.05" class="form-control form-control-sm" id="cfg-r2-r" />
+            </div>
+            <div class="col-6 col-md-2">
+              <label class="form-label small mb-1" for="cfg-r3-b">R3 Spike (KB/s)</label>
+              <input type="number" min="1" step="10" class="form-control form-control-sm" id="cfg-r3-b" />
+            </div>
+            <div class="col-6 col-md-1">
+              <label class="form-label small mb-1" for="cfg-e1-k">E1 k-std</label>
+              <input type="number" min="0.5" step="0.5" class="form-control form-control-sm" id="cfg-e1-k" />
+            </div>
+            <div class="col-6 col-md-2 d-flex gap-2 align-items-center">
+              <div class="form-check form-switch me-1">
+                <input class="form-check-input" type="checkbox" id="cfg-e1-en" />
+                <label class="form-check-label small" for="cfg-e1-en">E1</label>
+              </div>
+              <button type="submit" class="btn btn-sm btn-info">Apply</button>
+              <button type="button" id="btn-reset-cfg" class="btn btn-sm btn-outline-secondary">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100">
+          <div class="card-body">
+            <div class="text-secondary small">Flows (Active / Total)</div>
+            <div class="fs-4 fw-bold" id="kpi-flows">0 / 0</div>
+            <div class="small text-secondary" id="kpi-packets">0 packets total</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100">
+          <div class="card-body">
+            <div class="text-secondary small">Live Throughput</div>
+            <div class="fs-4 fw-bold" id="kpi-mbps">0.00 Mbps</div>
+            <div class="small text-secondary" id="kpi-pps">0 packets/s</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100">
+          <div class="card-body">
+            <div class="text-secondary small">Explainable Alerts</div>
+            <div class="fs-4 fw-bold text-warning" id="kpi-alerts">0</div>
+            <div class="small text-secondary">R1 Burst · R2 Scan · R3 Spike · E1</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100">
+          <div class="card-body">
+            <div class="text-secondary small">Analyzer Health</div>
+            <div class="fs-4 fw-bold" id="kpi-loss">0.00% loss</div>
+            <div class="small text-secondary" id="kpi-resources">CPU 0.0% · RAM 0.0 MB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-3 mb-3">
+      <div class="col-lg-8">
+        <div class="card h-100">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">Throughput &amp; Packet Rate (Last 120s)</span>
+            <span class="small text-secondary">1s Telemetry Buckets</span>
+          </div>
+          <div class="card-body chart-container">
+            <canvas id="throughputChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header fw-semibold">Protocol Distribution</div>
+          <div class="card-body chart-container">
+            <canvas id="protocolChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alerts & Top Flows Row -->
+    <div class="row g-3">
+      <div class="col-lg-6">
+        <div class="card h-100">
+          <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-semibold">Explainable Alerts Feed</span>
+            <div class="d-flex gap-2">
+              <select id="filter-alert-rule" class="form-select form-select-sm">
+                <option value="ALL">All Rules</option>
+                <option value="R1">R1 Burst</option>
+                <option value="R2">R2 Scan</option>
+                <option value="R3">R3 Spike</option>
+                <option value="E1_VOL">E1 Volume</option>
+                <option value="E1_CONN">E1 Conn</option>
+              </select>
+              <select id="filter-alert-sev" class="form-select form-select-sm">
+                <option value="ALL">All Severities</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body p-0 table-scroll">
+            <table class="table table-hover table-sm align-middle mb-0">
+              <thead class="table-dark sticky-top">
+                <tr>
+                  <th>Rule / Sev</th>
+                  <th>Source &rarr; Dest</th>
+                  <th>Observed vs Threshold</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="alerts-tbody">
+                <tr><td colspan="4" class="text-center text-secondary py-4">No alerts recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6">
+        <div class="card h-100">
+          <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <span class="fw-semibold">Top Bidirectional Flows (by Bytes)</span>
+            <div class="d-flex gap-2">
+              <select id="filter-flow-proto" class="form-select form-select-sm">
+                <option value="ALL">All Protocols</option>
+                <option value="TCP">TCP</option>
+                <option value="HTTP">HTTP</option>
+                <option value="UDP">UDP</option>
+                <option value="DNS">DNS</option>
+                <option value="ICMP">ICMP</option>
+              </select>
+            </div>
+          </div>
+          <div class="card-body p-0 table-scroll">
+            <table class="table table-hover table-sm align-middle mb-0">
+              <thead class="table-dark sticky-top">
+                <tr>
+                  <th>Endpoints (Init &rarr; Resp)</th>
+                  <th>Proto / State</th>
+                  <th>Pkts (F/R)</th>
+                  <th>Bytes</th>
+                  <th>Rate</th>
+                </tr>
+              </thead>
+              <tbody id="flows-tbody">
+                <tr><td colspan="5" class="text-center text-secondary py-4">Waiting for traffic flows...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Evidence Inspection Modal -->
+  <div class="modal fade" id="evidenceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title" id="ev-modal-title">Alert Evidence</h5>
+            <div class="small text-secondary" id="ev-modal-subtitle"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-secondary mb-3">
+            <div class="fw-semibold mb-1">Plain-English Explanation</div>
+            <div id="ev-explanation"></div>
+            <hr class="my-2" />
+            <div class="row small">
+              <div class="col-md-4"><strong>Threshold:</strong> <span id="ev-threshold"></span></div>
+              <div class="col-md-4"><strong>Observed:</strong> <span id="ev-observed"></span></div>
+              <div class="col-md-4"><strong>Processing Delay:</strong> <span id="ev-delay"></span></div>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-sm table-striped font-monospace small">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Timestamp</th>
+                  <th>Source</th>
+                  <th>Destination</th>
+                  <th>Proto</th>
+                  <th>Flags</th>
+                  <th>Len (Cap/Wire)</th>
+                  <th>Header Hex Preview (&le;96B stored)</th>
+                </tr>
+              </thead>
+              <tbody id="ev-packets-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <a id="ev-export-btn" href="#" class="btn btn-primary btn-sm">Export Evidence (.pcap)</a>
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.POLL_INTERVAL_MS = {{ poll_interval_ms | int }};
+  </script>
+  <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+capture,total_conversations,within_1pct,accuracy_pct
+S1_run1.pcap,53,53,100.0
+S2_run1.pcap,69,69,100.0
+S3_run1.pcap,83,83,100.0
+S4A_run1.pcap,103,103,100.0
+S5_run1.pcap,54,54,100.0

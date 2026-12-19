@@ -1,0 +1,1 @@
+{"scenario": "S3", "run_id": 2, "event_id": "S3-R02-0001", "event_type": "conn_burst", "expected_rule": "R1", "src_ip": "192.168.56.110", "dst_ip": "192.168.56.120", "start_ts": 1700000010.0, "end_ts": 1700000012.9150004, "params": {"count": 30, "span": 3.0}}
